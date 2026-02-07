@@ -1,78 +1,85 @@
-﻿namespace lexict_de.Bravia
+using System;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Resources;
+using System.Text;
+
+namespace lexict_de.Bravia
 {
     public partial class BraviaControl
     {
         /// <summary>
-        /// Send IRCC code to Sony Bravia TV
+        /// Sends an IRCC (Infrared Remote Control Code) command to the TV
         /// </summary>
-        /// <param name="IRCC">string: base64-coded IRCC or shortcode (eg. 'Power')</param>
-        /// <returns>bool: success</returns>
-        /// <exception cref="BraviaControlException"></exception>
-        public bool SendIRCCAsync(string IRCC)
+        /// <param name="irccCode">Base64-encoded IRCC code or shortcode (e.g., "Power")</param>
+        /// <returns>true if successful</returns>
+        /// <exception cref="BraviaControlException">Thrown when the command fails</exception>
+        public bool SendIRCC(string irccCode)
         {
-            // check if IRCC is IRCC short code
+            if (string.IsNullOrWhiteSpace(irccCode))
+                throw new ArgumentNullException(nameof(irccCode));
+
+            // Check if IRCC is a shortcode and resolve it
             var rm = new ResourceManager("lexict_de.Bravia.BraviaControl", Assembly.GetExecutingAssembly());
-            var shortcode = rm.GetString(IRCC, CultureInfo.CurrentCulture);
+            var resolvedCode = rm.GetString(irccCode, CultureInfo.CurrentCulture);
+            if (resolvedCode != null)
+                irccCode = resolvedCode;
 
-            // if shortcode is not null, use it as IRCC
-            if (shortcode != null) IRCC = shortcode;
-
-            // check if IRCC is a valid base64 string
+            // Validate base64 format
             try
             {
-                Convert.FromBase64String(IRCC);
+                Convert.FromBase64String(irccCode);
             }
             catch (FormatException)
             {
-                throw new BraviaControlException("BraviaControlError: IRCC code '" + IRCC +
-                                                 "' is not a valid base64 string; maybe wrong IRCC shortcode");
+                throw new BraviaControlException(
+                    string.Format("Invalid IRCC code '{0}': not a valid base64 string or unknown shortcode", irccCode));
             }
 
-#if USE_HTTP_CLIENT
-#else
-            String content =
-                "<s:Envelope xmlns:s = \"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle = \"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:X_SendIRCC xmlns:u = \"urn:schemas-sony-com:service:IRCC:1\"><IRCCCode>" +
-                IRCC + "</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>";
+            var soapEnvelope = string.Format(
+                "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">" +
+                "<s:Body><u:X_SendIRCC xmlns:u=\"urn:schemas-sony-com:service:IRCC:1\"><IRCCCode>{0}</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>",
+                irccCode);
 
-            // Create a request for the URL.
-            WebRequest request = WebRequest.Create(new Uri(HostUri, "sony/ircc"));
-            request.Headers.Add("X-Auth-PSK", PSK);
+            var requestUri = new Uri(_hostUri, "sony/ircc");
+            var request = (HttpWebRequest)WebRequest.Create(requestUri);
             request.Method = "POST";
             request.ContentType = "text/xml";
-            request.ContentLength = content.Length;
+            request.Headers.Add("X-Auth-PSK", _psk);
+            request.Timeout = 10000;
 
-            // Get the response.
-            HttpWebResponse response;
+            var contentBytes = Encoding.UTF8.GetBytes(soapEnvelope);
+            request.ContentLength = contentBytes.Length;
+
             try
             {
-                Encoding unicode = Encoding.UTF8;
-                var reqStream = request.GetRequestStream();
-                reqStream.Write(unicode.GetBytes(content), 0, content.Length);
-                reqStream.Close();
-                response = (HttpWebResponse)request.GetResponse();
+                using (var requestStream = request.GetRequestStream())
+                {
+                    requestStream.Write(contentBytes, 0, contentBytes.Length);
+                }
+
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var responseStream = response.GetResponseStream())
+                using (var reader = new StreamReader(responseStream, Encoding.UTF8))
+                {
+                    var responseContent = reader.ReadToEnd();
+
+                    if (response.StatusCode != HttpStatusCode.OK)
+                    {
+                        throw new BraviaControlException(
+                            string.Format("HTTP error: {0} ({1})", response.StatusCode, (int)response.StatusCode));
+                    }
+
+                    return true;
+                }
             }
-            catch (Exception e)
+            catch (WebException ex)
             {
-                throw new BraviaControlException($"BraviaControlError: HttpRequest - {e.Message}");
+                throw new BraviaControlException(
+                    string.Format("Network error sending IRCC command: {0}", ex.Message), ex);
             }
-
-            // Get the stream containing content returned by the server.
-            Stream dataStream = response.GetResponseStream();
-            // Open the stream using a StreamReader for easy access.
-            StreamReader reader = new StreamReader(dataStream);
-            // Read the content.
-            string responseContent = reader.ReadToEnd();
-            // Cleanup the streams and the response.
-            reader.Close();
-            dataStream.Close();
-            response.Close();
-
-            if (response.StatusCode == HttpStatusCode.OK)
-                return true;
-            else
-                // Handle error
-                throw new BraviaControlException($"BraviaControlError: HttpResonse - {response.StatusCode}");
-#endif
         }
     }
 }

@@ -1,134 +1,150 @@
-﻿// #define USE_HTTP_CLIENT // Use HttpClient instead of WebRequest
-
+using System;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Threading;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-#if USE_HTTP_CLIENT
-using System.Net.Http;
-using System.Net.Http.Headers;
-#else
-#endif
-
 namespace lexict_de.Bravia
 {
-    public partial class BraviaControl
+    /// <summary>
+    /// Client for Sony Bravia REST API
+    /// </summary>
+    public partial class BraviaControl : IDisposable
     {
-        public Uri HostUri { get; set; }
-        public string PSK { get; set; }
+        private readonly Uri _hostUri;
+        private readonly string _psk;
+        private int _requestId;
+        private bool _disposed;
 
         /// <summary>
-        /// Request ID
+        /// Initializes a new instance of the BraviaControl class
         /// </summary>
-        private int _id = 1;
-
-        /// <summary>
-        /// create Http Client with accept and default headers for REST API
-        /// </summary>
-        // private readonly HttpClient rest_client = new HttpClient();
-        /// <summary>
-        /// Constructor for BraviaControl
-        /// </summary>
-        /// <param name="HostUri">URI for access to API (eg. https://192.168.88.40)</param>
-        /// <param name="PSK">Pre-shared key from Sony Bravia TV</param>
-        public BraviaControl(Uri HostUri, string PSK)
+        /// <param name="hostUri">Base URI for the Bravia API (e.g., http://192.168.1.100)</param>
+        /// <param name="psk">Pre-shared key for authentication</param>
+        /// <exception cref="ArgumentNullException">Thrown when hostUri or psk is null</exception>
+        public BraviaControl(Uri hostUri, string psk)
         {
-            this.HostUri = HostUri;
-            this.PSK = PSK;
+            if (hostUri == null) throw new ArgumentNullException(nameof(hostUri));
+            if (string.IsNullOrWhiteSpace(psk)) throw new ArgumentNullException(nameof(psk));
+
+            _hostUri = hostUri;
+            _psk = psk;
+            _requestId = 1;
         }
 
+        /// <summary>
+        /// Sends a POST request to the specified endpoint
+        /// </summary>
+        /// <param name="endpoint">API endpoint (e.g., "system", "audio")</param>
+        /// <param name="payload">Request payload object</param>
+        /// <returns>JSON array response</returns>
+        /// <exception cref="BraviaControlException">Thrown when the request fails</exception>
         private JArray PostRequest(string endpoint, object payload)
         {
-#if USE_HTTP_CLIENT
-            HttpContent PayloadContent = new StringContent(JsonConvert.SerializeObject(payload));
+            if (_disposed) throw new ObjectDisposedException(nameof(BraviaControl));
 
-            var client = new HttpClient();
-            HttpResponseMessage response;
-            client.BaseAddress = this.HostUri;
-            client.DefaultRequestHeaders.Add("X-Auth-PSK", this.PSK);
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-            try
-            {
-                response = client.PostAsync(new Uri(this.HostUri, "sony/" + endpoint), PayloadContent).Result;
-            }
-            catch (Exception e)
-            {
-                throw new BraviaControlException($"BraviaControlError: HttpRequest - {e.Message}");
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new BraviaControlException($"BraviaControlError: HttpResponse - {response.StatusCode}");
-            }
-
-            JObject resultJson = JObject.Parse(response.Content.ReadAsStringAsync().Result);
-
-            if (resultJson.ContainsKey("error"))
-            {
-                throw new BraviaControlException($"BraviaControlError: API - {JsonConvert.SerializeObject(resultJson.Property("error"))}");
-            }
-
-            return new JObject( resultJson.Property("result") );
-#else
-            // Create a request for the URL. 		
-            WebRequest request = WebRequest.Create(new Uri(HostUri, "sony/" + endpoint));
-            request.Headers.Add("X-Auth-PSK", PSK);
+            var requestUri = new Uri(_hostUri, "sony/" + endpoint);
+            var request = (HttpWebRequest)WebRequest.Create(requestUri);
+            
             request.Method = "POST";
             request.ContentType = "application/json";
-            var payloadString = JsonConvert.SerializeObject(payload);
-            request.ContentLength = payloadString.Length;
+            request.Headers.Add("X-Auth-PSK", _psk);
+            request.Timeout = 10000; // 10 second timeout
 
-            // Get the response.
-            HttpWebResponse response;
+            var payloadString = JsonConvert.SerializeObject(payload);
+            var payloadBytes = Encoding.UTF8.GetBytes(payloadString);
+            request.ContentLength = payloadBytes.Length;
+
             try
             {
-                Encoding unicode = Encoding.UTF8;
-                var reqStream = request.GetRequestStream();
-                reqStream.Write(unicode.GetBytes(payloadString), 0, payloadString.Length);
-                reqStream.Close();
-                response = (HttpWebResponse)request.GetResponse();
+                using (var requestStream = request.GetRequestStream())
+                {
+                    requestStream.Write(payloadBytes, 0, payloadBytes.Length);
+                }
+
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var responseStream = response.GetResponseStream())
+                using (var reader = new StreamReader(responseStream, Encoding.UTF8))
+                {
+                    var responseContent = reader.ReadToEnd();
+
+                    if (response.StatusCode != HttpStatusCode.OK)
+                    {
+                        throw new BraviaControlException(
+                            string.Format("HTTP error: {0} ({1})", response.StatusCode, (int)response.StatusCode));
+                    }
+
+                    var resultJson = JObject.Parse(responseContent);
+                    var errorProperty = resultJson.Property("error");
+                    
+                    if (errorProperty != null)
+                    {
+                        throw new BraviaControlException(
+                            string.Format("API error: {0}", errorProperty.Value.ToString()));
+                    }
+
+                    var resultProperty = resultJson.Property("result");
+                    if (resultProperty == null)
+                    {
+                        throw new BraviaControlException("Invalid response: missing 'result' property");
+                    }
+
+                    return (JArray)resultProperty.Value;
+                }
             }
-            catch (Exception e)
+            catch (WebException ex)
             {
-                throw new BraviaControlException($"BraviaControlError: HttpRequest - {e.Message}");
+                throw new BraviaControlException(
+                    string.Format("Network error: {0}", ex.Message), ex);
             }
-
-            // Get the stream containing content returned by the server.
-            Stream dataStream = response.GetResponseStream();
-            // Open the stream using a StreamReader for easy access.
-            StreamReader reader = new StreamReader(dataStream);
-            // Read the content.
-            string responseContent = reader.ReadToEnd();
-            // Cleanup the streams and the response.
-            reader.Close();
-            dataStream.Close();
-            response.Close();
-
-            if (response.StatusCode == HttpStatusCode.OK)
+            catch (JsonException ex)
             {
-                var resultJson = JObject.Parse(responseContent);
-
-                if (resultJson.Property("error") != null)
-                    throw new BraviaControlException(
-                        $"BraviaControlError: API - {JsonConvert.SerializeObject(resultJson.Property("error"))}");
-
-                return (JArray)resultJson.Property("result").Value;
+                throw new BraviaControlException(
+                    string.Format("JSON parsing error: {0}", ex.Message), ex);
             }
-            else
-            {
-                // Handle error
-                throw new BraviaControlException($"BraviaControlError: HttpResonse - {response.StatusCode}");
-            }
-#endif
         }
 
         /// <summary>
-        /// Exception class for BraviaControl
+        /// Gets the next request ID in a thread-safe manner
+        /// </summary>
+        private int GetNextRequestId()
+        {
+            return Interlocked.Increment(ref _requestId);
+        }
+
+        /// <summary>
+        /// Disposes resources used by this instance
+        /// </summary>
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Disposes resources used by this instance
+        /// </summary>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+            }
+        }
+
+        /// <summary>
+        /// Exception thrown when a Bravia API operation fails
         /// </summary>
         public class BraviaControlException : Exception
         {
             public BraviaControlException(string message) : base(message)
+            {
+            }
+
+            public BraviaControlException(string message, Exception innerException) 
+                : base(message, innerException)
             {
             }
         }

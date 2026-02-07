@@ -1,3 +1,4 @@
+using System;
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -12,14 +13,14 @@ namespace lexict_de.Bravia
         /// <returns>int: number of inputs</returns>
         public int GetContentCount(string uri = null)
         {
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "getContentCount",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { new { source = uri } }
             });
-            return response.Count();
+            return response.Count;
         }
 
         /// <summary>
@@ -35,11 +36,11 @@ namespace lexict_de.Bravia
             {
                 method = "getContentList",
                 version = "1.5",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { stIdx, cnt, uri } }
             };
-            Debug.WriteLine(JsonConvert.SerializeObject(payload));
-            var response = PostRequest($"avContent", payload);
+            // Debug.WriteLine(JsonConvert.SerializeObject(payload));
+            var response = PostRequest("avContent", payload);
             return response;
         }
 
@@ -49,11 +50,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: array of schemes</returns>
         public JArray GetSchemeList()
         {
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "getSchemeList",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response;
@@ -66,11 +67,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: array of sources</returns>
         public JArray GetSourceList(string scheme = "extInput")
         {
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "getSourceList",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { scheme } }
             });
             return response;
@@ -82,11 +83,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: array of { icon, connection, label, title, uri, status }</returns>
         public JArray GetCurrentExternalInputsStatus()
         {
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "getCurrentExternalInputsStatus",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response;
@@ -98,11 +99,11 @@ namespace lexict_de.Bravia
         /// <returns>object: { source, title, uri }</returns>
         public JToken GetPlayingContentInfo()
         {
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "getPlayingContentInfo",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response.First;
@@ -119,14 +120,14 @@ namespace lexict_de.Bravia
             {
                 method = "setPlayContent",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { uri } }
             };
-            var response = PostRequest($"avContent", new
+            var response = PostRequest("avContent", new
             {
                 method = "setPlayContent",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { uri } }
             });
             return true;

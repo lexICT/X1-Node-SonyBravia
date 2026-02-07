@@ -1,3 +1,4 @@
+using System;
 ﻿using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 
@@ -12,11 +13,11 @@ namespace lexict_de.Bravia
         /// <returns>string: "speaker", "speaker_hdmi", "hdmi", "audiosystem"</returns>
         public string GetSoundSettings(string target = "outputTerminal")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "getSoundSettings",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = target != null ? new[] { new { target } } : new object[] { }
             });
             return response.First.First.Value<string>("currentValue");
@@ -29,11 +30,11 @@ namespace lexict_de.Bravia
         /// <returns>string: "tvPosition", "subwooferLevel", "subwooferFreq", "subwooferPhase", "subwooferPower"</returns>
         public string GetSpeakerSettings(string target = "tvPosition")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "getSpeakerSettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = target != null ? new[] { new { target } } : new object[] { }
             });
             return response.First.First.Value<string>("currentValue");
@@ -45,11 +46,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: { target, volume, mute, maxVolume, minVolume }</returns>
         public JToken GetVolumeInformation()
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "getVolumeInformation",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
 
@@ -63,11 +64,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetAudioMute(bool status)
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setAudioMute",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { status } }
             });
             return true;
@@ -81,11 +82,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetAudioVolume(string volume, string target = "speaker")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setAudioVolume",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { target, volume } }
             });
             return true;
@@ -112,11 +113,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetAudioVolume(string volume, bool ui, string target = "speaker")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setAudioVolume",
                 version = "1.2",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { target, ui, volume } }
             });
             return true;
@@ -142,11 +143,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetSoundSettings(object settings)
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setSoundSettings",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { settings } }
             });
             return true;
@@ -160,11 +161,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetSoundSettings(string value = "speaker", string target = "outputTerminal")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setSoundSettings",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new List<object>
                 {
                     new Dictionary<string, object>
@@ -193,11 +194,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetSpeakerSettings(object settings)
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setSpeakerSettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { settings } }
             });
             return true;
@@ -211,11 +212,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetSpeakerSettings(string value, string target = "tvPosition")
         {
-            var response = PostRequest($"audio", new
+            var response = PostRequest("audio", new
             {
                 method = "setSpeakerSettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new List<object>
                 {
                     new Dictionary<string, object>

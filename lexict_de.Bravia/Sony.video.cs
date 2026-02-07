@@ -1,3 +1,4 @@
+using System;
 ﻿using Newtonsoft.Json.Linq;
 
 namespace lexict_de.Bravia
@@ -6,11 +7,11 @@ namespace lexict_de.Bravia
     {
         public JArray GetPictureQualitySettings()
         {
-            var response = PostRequest($"video", new
+            var response = PostRequest("video", new
             {
                 method = "getPictureQualitySettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response;
@@ -18,11 +19,11 @@ namespace lexict_de.Bravia
 
         public object SetPictureQualitySettings(object settings)
         {
-            var response = PostRequest($"video", new
+            var response = PostRequest("video", new
             {
                 method = "setPictureQualitySettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { settings } }
             });
             return response;

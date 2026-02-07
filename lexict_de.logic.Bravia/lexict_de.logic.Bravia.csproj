@@ -78,7 +78,7 @@
         <EmbeddedResource Include="Resources.resx"/>
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\lexict_de.BraviaControl\lexict_de.Bravia.csproj">
+        <ProjectReference Include="..\lexict_de.Bravia\lexict_de.Bravia.csproj">
             <Project>{a673610f-b1c4-461a-816c-06c4325570b3}</Project>
             <Name>lexict_de.Bravia</Name>
         </ProjectReference>

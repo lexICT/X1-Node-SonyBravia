@@ -1,21 +1,22 @@
-﻿using Newtonsoft.Json.Linq;
+using System;
+using Newtonsoft.Json.Linq;
 
 namespace lexict_de.Bravia
 {
     public partial class BraviaControl
     {
+        /// <summary>
+        /// Sets the power status of the TV
+        /// </summary>
+        /// <param name="status">true to power on, false to power off</param>
+        /// <returns>true if successful</returns>
         public bool SetPowerStatus(bool status)
         {
-            /// <summary>
-            /// Sets Power Status
-            /// <\summary>
-            /// <param name="status">true: power on, false: power off</param>
-            /// <result>bool: success</result>
-            var response = PostRequest($"system", new
+            PostRequest("system", new
             {
                 method = "setPowerStatus",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { status } }
             });
 
@@ -23,49 +24,55 @@ namespace lexict_de.Bravia
         }
 
         /// <summary>
-        /// Gets power status
+        /// Gets the current power status of the TV
         /// </summary>
-        /// <returns>bool: state</returns>
+        /// <returns>true if TV is on, false if off</returns>
         public bool GetPowerStatus()
         {
-            var response = PostRequest($"system", new
+            var response = PostRequest("system", new
             {
                 method = "getPowerStatus",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
 
-            return response[0].Value<string>("status") == "active";
+            if (response == null || response.Count == 0)
+                throw new BraviaControlException("Invalid response: empty result");
+
+            var statusToken = response[0]["status"];
+            if (statusToken == null)
+                throw new BraviaControlException("Invalid response: missing 'status' field");
+
+            return statusToken.Value<string>() == "active";
         }
 
         /// <summary>
-        /// Get System Information
+        /// Gets system information from the TV
         /// </summary>
-        /// <returns>object: https://pro-bravia.sony.net/develop/integrate/rest-api/spec/service/system/v1_0/getSystemInformation/index.html</returns>
+        /// <returns>JSON array containing system information</returns>
         public JArray GetSystemInformation()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getSystemInformation",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Reboot TV
+        /// Reboots the TV
         /// </summary>
-        /// <returns>bool: success</returns>
+        /// <returns>true if successful</returns>
         public bool RequestReboot()
         {
-            var response = PostRequest($"system", new
+            PostRequest("system", new
             {
                 method = "requestReboot",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
 
@@ -73,167 +80,173 @@ namespace lexict_de.Bravia
         }
 
         /// <summary>
-        /// Get Current Time of TV
+        /// Gets the current time from the TV
         /// </summary>
-        /// <returns> { dateTime, timeZoneOffsetMinute, dstOffsetMinute }</returns>
+        /// <returns>JSON array containing dateTime, timeZoneOffsetMinute, dstOffsetMinute</returns>
         public JArray GetCurrentTime()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getCurrentTime",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Provides information of the REST API interface provided by the server.
-        /// This API must not include private information.
+        /// Gets REST API interface information
         /// </summary>
-        /// <returns>object: { modelName, serverName, interfaceVersion, productName, productCategory</returns>
+        /// <returns>JSON array containing modelName, serverName, interfaceVersion, productName, productCategory</returns>
         public JArray GetInterfaceInformation()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getInterfaceInformation",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Get LED Indicator Status
+        /// Gets LED indicator status
         /// </summary>
-        /// <returns>object: {mode, status}</returns>
+        /// <returns>JSON array containing mode and status</returns>
         public JArray GetLEDIndicatorStatus()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getLEDIndicatorStatus",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Get Network Settings
+        /// Gets network settings
         /// </summary>
-        /// <param name="netifType">network interface, default ="" for all, wlan0 / eth0</param>
-        /// <returns>object[]: { hwaddr, ippAddrV4, ipAddrV6, netmask, gateway, dns} </returns>
+        /// <param name="netif">Network interface (empty for all, "wlan0", "eth0")</param>
+        /// <returns>JSON array containing hwaddr, ipAddrV4, ipAddrV6, netmask, gateway, dns</returns>
         public JArray GetNetworkSettings(string netif = "")
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getNetworkSettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { netif } }
             });
-            return response;
         }
 
         /// <summary>
-        /// Get Power Saving Mode
+        /// Gets power saving mode
         /// </summary>
-        /// <returns>string: "off", "low", "high", "pictureOff"</returns>
+        /// <returns>Power saving mode: "off", "low", "high", "pictureOff"</returns>
         public string GetPowerSavingMode()
         {
-            var response = PostRequest($"system", new
+            var response = PostRequest("system", new
             {
                 method = "getPowerSavingMode",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response.First.Value<string>("text");
+
+            if (response == null || response.Count == 0)
+                throw new BraviaControlException("Invalid response: empty result");
+
+            var modeToken = response.First["mode"];
+            if (modeToken == null)
+                throw new BraviaControlException("Invalid response: missing 'mode' field");
+
+            return modeToken.Value<string>();
         }
 
         /// <summary>
-        /// Provides information of the device's remote controller, espaecially the supported IRCC.
+        /// Gets remote controller information
         /// </summary>
-        /// <returns>object[] - https://pro-bravia.sony.net/develop/integrate/rest-api/spec/service/system/v1_0/getRemoteControllerInfo/index.html</returns>
+        /// <returns>JSON array containing remote controller information</returns>
         public JArray GetRemoteControllerInfo()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getRemoteControllerInfo",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Provides the current settings and supported settings related to remote devices, which can access the server device from outside the door
+        /// Gets remote device settings
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns>object[] - { target, currentValue }</returns>
+        /// <param name="target">Target setting (empty for all)</param>
+        /// <returns>JSON array containing target and currentValue</returns>
         public JArray GetRemoteDeviceSettings(string target = "")
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getRemoteDeviceSettings",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { new { target } }
             });
-            return response;
         }
 
         /// <summary>
-        /// Provides the list of device capabilities within the scope of system service handling.
+        /// Gets system supported functions
         /// </summary>
-        /// <returns>object[]: { option, value }</returns>
+        /// <returns>JSON array containing option and value pairs</returns>
         public JArray GetSystemSupportedFunction()
         {
-            var response = PostRequest($"system", new
+            return PostRequest("system", new
             {
                 method = "getSystemSupportedFunction",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
-            return response;
         }
 
         /// <summary>
-        /// Provides information on the device's WoL (Wake-on-LAN) mode settings.
-        /// The mode indicates whether the device receives the WoL packet to power on.
+        /// Gets Wake-on-LAN mode status
         /// </summary>
-        /// <returns>bool: enabled/disabled</returns>
+        /// <returns>true if WoL is enabled, false otherwise</returns>
         public bool GetWolMode()
         {
-            var response = PostRequest($"system", new
+            var response = PostRequest("system", new
             {
                 method = "getWolMode",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
 
-            return response.First.Value<bool>("enabled");
+            if (response == null || response.Count == 0)
+                throw new BraviaControlException("Invalid response: empty result");
+
+            var enabledToken = response.First["enabled"];
+            if (enabledToken == null)
+                throw new BraviaControlException("Invalid response: missing 'enabled' field");
+
+            return enabledToken.Value<bool>();
         }
 
         /// <summary>
-        /// Provides function to light up a specific LED Indicator, usually equipped in the front of the device to show the current device status to the user.
+        /// Sets LED indicator status
         /// </summary>
-        /// <param name="mode"></param>
-        /// <param name="status"></param>
-        /// <returns>bool: success</returns>
+        /// <param name="mode">LED mode</param>
+        /// <param name="status">LED status</param>
+        /// <returns>true if successful</returns>
         public bool SetLEDIndicatorStatus(string mode, string status)
         {
-            var response = PostRequest($"system", new
+            PostRequest("system", new
             {
                 method = "setLEDIndicatorStatus",
                 version = "1.1",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { mode, status } }
             });
 
@@ -241,36 +254,38 @@ namespace lexict_de.Bravia
         }
 
         /// <summary>
-        /// Set Language
+        /// Sets the TV language
         /// </summary>
-        /// <param name="language">Three letter code for TV's language (eg. 'eng')</param>
-        /// <returns>bool: success</returns>
+        /// <param name="language">Three-letter language code (e.g., "eng")</param>
+        /// <returns>true if successful</returns>
         public bool SetLanguage(string language)
         {
-            var response = PostRequest($"system", new
+            PostRequest("system", new
             {
                 method = "setLanguage",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { language } }
             });
+
             return true;
         }
 
         /// <summary>
-        /// Sets Power Saving Mode
+        /// Sets power saving mode
         /// </summary>
-        /// <param name="mode">power saving mode: "off", "low", "high", "pictureOff"</param>
-        /// <returns></returns>
+        /// <param name="mode">Power saving mode: "off", "low", "high", "pictureOff"</param>
+        /// <returns>true if successful</returns>
         public bool SetPowerSavingMode(string mode)
         {
-            var response = PostRequest($"system", new
+            PostRequest("system", new
             {
                 method = "setPowerSavingMode",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { mode } }
             });
+
             return true;
         }
     }

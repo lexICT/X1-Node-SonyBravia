@@ -1,3 +1,4 @@
+using System;
 ﻿using Newtonsoft.Json.Linq;
 
 namespace lexict_de.Bravia
@@ -10,11 +11,11 @@ namespace lexict_de.Bravia
         /// <returns>objext[]: { title, uri, icon }</returns>
         public JArray GetApplicationList()
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "getApplicationList",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response;
@@ -26,11 +27,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: { name, status }</returns>
         public JArray GetApplicationStatusList()
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "getApplicationStatusList",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
             return response;
@@ -43,11 +44,11 @@ namespace lexict_de.Bravia
         /// <returns>string: UTF8-encoded text of curent software keyboard</returns>
         public string GetTextForm(string encKey = null)
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "getTextForm",
                 version = encKey != null ? "1.1" : "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = encKey != null ? new object[] { new { encKey } } : new object[] { }
             });
 
@@ -61,11 +62,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetActiveApp(string uri)
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "setActiveApp",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { uri } }
             });
             return true;
@@ -78,7 +79,7 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetActiveAppUrl(Uri url)
         {
-            return SetActiveApp($"localapp://webappruntime?url={url}");
+            return SetActiveApp("localapp://webappruntime?url={url}");
         }
 
         /// <summary>
@@ -88,7 +89,7 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetActiveAppManifest(Uri url)
         {
-            return SetActiveApp($"localapp://webappruntime?url={url}");
+            return SetActiveApp("localapp://webappruntime?url={url}");
         }
 
         /// <summary>
@@ -98,7 +99,7 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetActiveAppUrl(string id)
         {
-            return SetActiveApp($"localapp://webappruntime?auid={id}");
+            return SetActiveApp("localapp://webappruntime?auid={id}");
         }
 
         /// <summary>
@@ -109,11 +110,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool SetTextForm(string text, string encKey = null)
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "setTextForm",
                 version = encKey != null ? "1.1" : "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = encKey != null ? new object[] { new { text, encKey } } : new object[] { new { text } }
             });
             return true;
@@ -125,11 +126,11 @@ namespace lexict_de.Bravia
         /// <returns>bool: success</returns>
         public bool TerminateApps()
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "terminateApps",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new object[] { }
             });
 
@@ -143,11 +144,11 @@ namespace lexict_de.Bravia
         /// <returns>object[]: { active, url }</returns>
         public JArray GetWebAppStatus(string uri)
         {
-            var response = PostRequest($"appControl", new
+            var response = PostRequest("appControl", new
             {
                 method = "getWebAppStatus",
                 version = "1.0",
-                id = _id++,
+                id = GetNextRequestId(),
                 @params = new[] { new { uri } }
             });
             return response;
