@@ -1,0 +1,39 @@
+﻿{
+  "PackageFormatVersion" : "1.0" ,
+  "Assembly" : "lexict_de.logic.Bravia.dll" ,
+  "DependentFiles" : [
+    "LogicModule.Nodes.Helpers.dll" ,
+    "LogicModule.ObjectModel.dll" ,
+    "lexict_de.logic.Bravia.dll" ,
+    "Newtonsoft.Json.dll"
+  ] ,
+  "PackageName" : {
+    "de" : "Sony Bravia TV" ,
+    "en" : "Sony Bravia TV"
+  } ,
+  "Version" : "0.0.99" ,
+  "ReleaseNotes" : null ,
+  "Author" : "Fabian Schmieder" ,
+  "Copyright" : "© 2024 Fabian Schmnieder, lexICT GmbH" ,
+  "DeveloperId" : "lexict_de" ,
+  "License" : "Free" ,
+  "PackageId" : "{FAB1A400-79AA-41D4-BF40-FCC97BE9CFCA}" ,
+  "Nodes" : [
+    {
+      "Type" : "lexict_de.logic.Bravia.BraviaNode" ,
+      "Name" : {
+        "en" : "Sony Bravia TV" ,
+        "de" : "Sony Bravia TV"
+      } ,
+      "IsConverter" : false ,
+      "Category" : "Node" ,
+      "DefaultIcon" : "icons/lexict_de.logic.Bravia.png" ,
+      "HelpTooltip" : {
+        "de" : "Steuerung von Sony Bravia Android Fernsehern." ,
+        "en" : "Control Sony Bravia Android TVs."
+      } ,
+      "HelpFileReference" : "!https://github.com/lexICT/Gira-X1-Logic-Nodes" ,
+      "Tags" : []
+    }
+  ]
+}
