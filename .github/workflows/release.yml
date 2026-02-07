@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 0.2.0)'
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    
+    - name: Determine version
+      id: version
+      run: |
+        if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+          VERSION="${{ inputs.version }}"
+        else
+          VERSION="${GITHUB_REF#refs/tags/v}"
+        fi
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+        echo "📦 Building version: $VERSION"
+    
+    - name: Update version in Manifest.json
+      run: |
+        VERSION="${{ steps.version.outputs.version }}"
+        sed -i "s/\"Version\" : \"[^\"]*\"/\"Version\" : \"$VERSION\"/" lexict_de.logic.Bravia/Manifest.json
+        echo "✅ Updated Manifest.json to version $VERSION"
+    
+    - name: Install Mono
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y mono-complete msbuild
+    
+    - name: Restore NuGet packages
+      run: msbuild lexict.logic.sln /t:Restore /p:Configuration=Release
+    
+    - name: Build solution
+      run: msbuild lexict.logic.sln /p:Configuration=Release
+    
+    - name: Create Output directory
+      run: mkdir -p Output
+    
+    - name: Create package
+      run: |
+        mono LogicNodesSDK/LogicNodeTool.exe create \
+          "lexict_de.logic.Bravia/bin/Release/" \
+          "Output/"
+        
+        # Find the created zip file
+        ZIP_FILE=$(ls Output/lexict_de.logic.Bravia-*.zip | head -1)
+        if [ -z "$ZIP_FILE" ]; then
+          echo "❌ Package not created"
+          exit 1
+        fi
+        echo "✅ Package created: $ZIP_FILE"
+    
+    - name: Decode signing certificate
+      run: |
+        echo "${{ secrets.SIGNING_CERTIFICATE }}" | base64 -d > signing.pfx
+        echo "✅ Certificate decoded"
+    
+    - name: Sign package
+      run: |
+        mono LogicNodesSDK/SignLogicNodes.exe \
+          "signing.pfx" \
+          "${{ secrets.SIGNING_PASSWORD }}" \
+          "Output/"
+        
+        rm signing.pfx
+        echo "✅ Package signed"
+    
+    - name: Prepare release assets
+      id: assets
+      run: |
+        VERSION="${{ steps.version.outputs.version }}"
+        ZIP_FILE="Output/lexict_de.logic.Bravia-${VERSION}.zip"
+        
+        if [ ! -f "$ZIP_FILE" ]; then
+          echo "❌ Expected file not found: $ZIP_FILE"
+          ls -la Output/
+          exit 1
+        fi
+        
+        echo "zip_file=$ZIP_FILE" >> $GITHUB_OUTPUT
+        echo "zip_name=lexict_de.logic.Bravia-${VERSION}.zip" >> $GITHUB_OUTPUT
+    
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: v${{ steps.version.outputs.version }}
+        name: Sony Bravia Logic Node v${{ steps.version.outputs.version }}
+        body: |
+          ## Sony Bravia Logic Node v${{ steps.version.outputs.version }}
+          
+          ### Installation
+          1. Download `lexict_de.logic.Bravia-${{ steps.version.outputs.version }}.zip`
+          2. Upload to your Gira X1 via the web interface
+          3. The node will appear in the logic editor
+          
+          ### Changes
+          See [CHANGELOG.md](CHANGELOG.md) for details.
+        files: |
+          ${{ steps.assets.outputs.zip_file }}
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,9 +1,11 @@
-Logic Nodes for Gira X1
-====
+# Sony Bravia Logic Node for Gira X1
 
-This repository contains Logic Nodes for the [Gira X1 Smart Home Server](https://www.gira.de/produkte/smart-home/gira-x1). To be honest, at the moment there is only one logic node. :)
+[![Release](https://img.shields.io/github/v/release/lexICT/X1-Node-SonyBravia)](https://github.com/lexICT/X1-Node-SonyBravia/releases)
+[![License](https://img.shields.io/github/license/lexICT/X1-Node-SonyBravia)](LICENSE)
 
-# Sony Bravia Logic Node
+Logic Node for the [Gira X1 Smart Home Server](https://www.gira.de/produkte/smart-home/gira-x1) to control Sony Bravia Android TVs.
+
+## Overview
 
 Sony Bravia Android TVs have a capable [REST API](https://pro-bravia.sony.net/develop/integrate/rest-api/spec/) for controlling most of the functions. This logic nodes is a wrapper for the API.
 
@@ -53,22 +55,50 @@ Sony Bravia Android TVs have a capable [REST API](https://pro-bravia.sony.net/de
 ### Debug (String)
 
 
-## Requirements, installation and usage
+## Installation
 
-The library itself has no dependencies. Put it in your libs folder and include 'girf.h'.
+1. Download the latest release from [Releases](https://github.com/lexICT/X1-Node-SonyBravia/releases)
+2. Upload the `.zip` file to your Gira X1 via the web interface:
+   - Navigate to: Configuration → Logic → Logic Nodes
+   - Click "Install Logic Node"
+   - Select the downloaded `.zip` file
+3. The Sony Bravia TV node will appear in your logic editor
 
-As there is no special magic in the library it should work on all platforms the Arduino-framework is ported to. I personally tested the library on an ESP8266 and a Teensy 3.1 and 3.6.
+## Configuration
 
-## Todos
+## Development
 
-At the moment it's only possible to hook on the three events (alarm, test alarm and battery warning) of the RF module. The next step is to implement the option to send events to the RF module (e.g. initiate a test alarm).
+### Building locally
 
-## Licensing
+Requirements:
+- Visual Studio 2019+ or Rider
+- .NET Framework 4.5
+- Mono (for macOS/Linux)
 
-The library is licensed unter [GNU Lesser General Public License v3](https://www.gnu.org/licenses/lgpl-3.0.en.html). The examples are licensed under [MIT license](https://opensource.org/licenses/MIT).
+```bash
+# Restore packages
+msbuild lexict.logic.sln /t:Restore
 
-## Donate
+# Build
+msbuild lexict.logic.sln /p:Configuration=Release
 
-I developed this library for my personal learning experience. The library is far from being perfect and probably is not even a good example of how to develop a library. Therefore, I do not ask for money, but I hope that others will develop the library and remove my mistakes. But if you absolutely want to send an attention to me, then I do like an invite for a coffee...
+# Create package (requires Mono on macOS/Linux)
+mono LogicNodesSDK/LogicNodeTool.exe create "lexict_de.logic.Bravia/bin/Release/" "Output/"
+```
 
-[![Donate button](https://www.paypal.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.me/metaneutrons)
+### Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## License
+
+This project is licensed under the GNU Lesser General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+
+## Author
+
+Fabian Schmieder - [lexICT GmbH](https://lexict.de)
+
+## Acknowledgments
+
+- Sony Bravia REST API documentation
+- Gira X1 Logic Nodes SDK
