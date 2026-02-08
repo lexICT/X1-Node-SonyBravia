@@ -1,5 +1,6 @@
 # Sony Bravia Logic Node for Gira X1
 
+[![Build](https://github.com/lexICT/X1-Node-SonyBravia/actions/workflows/build.yml/badge.svg)](https://github.com/lexICT/X1-Node-SonyBravia/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/lexICT/X1-Node-SonyBravia)](https://github.com/lexICT/X1-Node-SonyBravia/releases)
 [![License](https://img.shields.io/github/license/lexICT/X1-Node-SonyBravia)](LICENSE)
 
